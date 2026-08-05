@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -263,15 +264,28 @@ public final class HackList implements UpdateListener
 	{
 		hackAddons.add(addon);
 		
+		Set<String> overrides = addon.getOverriddenHackNames();
+		
 		for(Hack hack : addon.getHacks())
 		{
-			if(hax.containsKey(hack.getName()))
-				throw new IllegalArgumentException(
-					"[Wurst] Addon '" + addon.getAddonName()
-						+ "' tried to register duplicate hack '"
-						+ hack.getName() + "'.");
+			String name = hack.getName();
+			Hack existing = hax.get(name);
 			
-			hax.put(hack.getName(), hack);
+			if(existing != null)
+			{
+				if(!overrides.contains(name))
+					throw new IllegalArgumentException(
+						"[Wurst] Addon '" + addon.getAddonName()
+							+ "' tried to register duplicate hack '" + name
+							+ "'. To replace an existing hack, add its name"
+							+ " to getOverriddenHackNames().");
+				
+				System.out.println("[Wurst] Addon '" + addon.getAddonName()
+					+ "' overrode hack '" + name + "' (previously provided by "
+					+ existing.getClass().getName() + ").");
+			}
+			
+			hax.put(name, hack);
 		}
 	}
 	

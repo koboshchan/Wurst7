@@ -11,6 +11,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeMap;
 
 import net.minecraft.CrashReport;
@@ -120,15 +121,29 @@ public final class CmdList
 	{
 		commandAddons.add(addon);
 		
+		Set<String> overrides = addon.getOverriddenCommandNames();
+		
 		for(Command cmd : addon.getCommands())
 		{
-			if(cmds.containsKey(cmd.getName()))
-				throw new IllegalArgumentException(
-					"[Wurst] Addon '" + addon.getAddonName()
-						+ "' tried to register duplicate command '"
-						+ cmd.getName() + "'.");
+			String name = cmd.getName();
+			Command existing = cmds.get(name);
 			
-			cmds.put(cmd.getName(), cmd);
+			if(existing != null)
+			{
+				if(!overrides.contains(name))
+					throw new IllegalArgumentException(
+						"[Wurst] Addon '" + addon.getAddonName()
+							+ "' tried to register duplicate command '" + name
+							+ "'. To replace an existing command, add its"
+							+ " name to getOverriddenCommandNames().");
+				
+				System.out.println("[Wurst] Addon '" + addon.getAddonName()
+					+ "' overrode command '" + name
+					+ "' (previously provided by "
+					+ existing.getClass().getName() + ").");
+			}
+			
+			cmds.put(name, cmd);
 		}
 	}
 	
