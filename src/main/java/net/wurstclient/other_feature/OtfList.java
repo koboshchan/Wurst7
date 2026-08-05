@@ -8,11 +8,15 @@
 package net.wurstclient.other_feature;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 import java.util.TreeMap;
 
 import net.minecraft.CrashReport;
 import net.minecraft.ReportedException;
+import net.wurstclient.addon.OtherFeatureAddon;
 import net.wurstclient.other_features.*;
 
 public final class OtfList
@@ -38,6 +42,7 @@ public final class OtfList
 	
 	private final TreeMap<String, OtherFeature> otfs =
 		new TreeMap<>(String::compareToIgnoreCase);
+	private final List<OtherFeatureAddon> otfAddons = new ArrayList<>();
 	
 	public OtfList()
 	{
@@ -73,5 +78,46 @@ public final class OtfList
 	public int countOtfs()
 	{
 		return otfs.size();
+	}
+	
+	/**
+	 * Registers an addon that provides other-features.
+	 */
+	public void registerOtfAddon(OtherFeatureAddon addon)
+	{
+		otfAddons.add(addon);
+		
+		Set<String> overrides = addon.getOverriddenOtfNames();
+		
+		for(OtherFeature otf : addon.getOtfs())
+		{
+			String name = otf.getName();
+			OtherFeature existing = otfs.get(name);
+			
+			if(existing != null)
+			{
+				if(!overrides.contains(name))
+					throw new IllegalArgumentException(
+						"[Wurst] Addon '" + addon.getAddonName()
+							+ "' tried to register duplicate other feature '"
+							+ name + "'. To replace an existing feature, add"
+							+ " its name to getOverriddenOtfNames().");
+				
+				System.out.println("[Wurst] Addon '" + addon.getAddonName()
+					+ "' overrode other feature '" + name
+					+ "' (previously provided by "
+					+ existing.getClass().getName() + ").");
+			}
+			
+			otfs.put(name, otf);
+		}
+	}
+	
+	/**
+	 * Gets all registered other-feature addons.
+	 */
+	public List<OtherFeatureAddon> getOtfAddons()
+	{
+		return new ArrayList<>(otfAddons);
 	}
 }

@@ -29,6 +29,7 @@ public final class AddonLoader
 		Set<Class<?>> loadedAddonClasses = new HashSet<>();
 		Set<Class<?>> loadedHackAddonClasses = new HashSet<>();
 		Set<Class<?>> loadedCommandAddonClasses = new HashSet<>();
+		Set<Class<?>> loadedOtfAddonClasses = new HashSet<>();
 		
 		ServiceLoader<Addon> addonLoader = ServiceLoader.load(Addon.class);
 		for(Addon addon : addonLoader)
@@ -61,8 +62,20 @@ public final class AddonLoader
 			loadedCommandAddonClasses.add(commandAddon.getClass());
 		}
 		
+		ServiceLoader<OtherFeatureAddon> otfAddonLoader =
+			ServiceLoader.load(OtherFeatureAddon.class);
+		for(OtherFeatureAddon otfAddon : otfAddonLoader)
+		{
+			if(loadedOtfAddonClasses.contains(otfAddon.getClass()))
+				continue;
+			
+			loadOtfAddon(otfAddon);
+			loadedOtfAddonClasses.add(otfAddon.getClass());
+		}
+		
 		if(loadedAddonClasses.isEmpty() && loadedHackAddonClasses.isEmpty()
-			&& loadedCommandAddonClasses.isEmpty())
+			&& loadedCommandAddonClasses.isEmpty()
+			&& loadedOtfAddonClasses.isEmpty())
 		{
 			System.out.println("[Wurst] No addons found via ServiceLoader.");
 		}
@@ -122,6 +135,25 @@ public final class AddonLoader
 		}catch(Exception e)
 		{
 			System.err.println("[Wurst] Failed to load command addon "
+				+ addon.getAddonName() + ": " + e);
+			e.printStackTrace();
+		}
+	}
+	
+	private static void loadOtfAddon(OtherFeatureAddon addon)
+	{
+		try
+		{
+			WurstClient wurst = WurstClient.INSTANCE;
+			wurst.getOtfs().registerOtfAddon(addon);
+			
+			System.out.println(
+				"[Wurst] Loaded other-feature addon: " + addon.getAddonName()
+					+ " (" + addon.getOtfs().length + " features)");
+			
+		}catch(Exception e)
+		{
+			System.err.println("[Wurst] Failed to load other-feature addon "
 				+ addon.getAddonName() + ": " + e);
 			e.printStackTrace();
 		}
