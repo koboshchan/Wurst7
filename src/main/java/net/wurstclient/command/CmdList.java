@@ -8,11 +8,15 @@
 package net.wurstclient.command;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 import java.util.TreeMap;
 
 import net.minecraft.CrashReport;
 import net.minecraft.ReportedException;
+import net.wurstclient.addon.CommandAddon;
 import net.wurstclient.commands.*;
 
 public final class CmdList
@@ -72,6 +76,7 @@ public final class CmdList
 	
 	private final TreeMap<String, Command> cmds =
 		new TreeMap<>(String::compareToIgnoreCase);
+	private final List<CommandAddon> commandAddons = new ArrayList<>();
 	
 	public CmdList()
 	{
@@ -107,5 +112,46 @@ public final class CmdList
 	public int countCmds()
 	{
 		return cmds.size();
+	}
+	
+	/**
+	 * Registers an addon that provides commands.
+	 */
+	public void registerCommandAddon(CommandAddon addon)
+	{
+		commandAddons.add(addon);
+		
+		Set<String> overrides = addon.getOverriddenCommandNames();
+		
+		for(Command cmd : addon.getCommands())
+		{
+			String name = cmd.getName();
+			Command existing = cmds.get(name);
+			
+			if(existing != null)
+			{
+				if(!overrides.contains(name))
+					throw new IllegalArgumentException(
+						"[Wurst] Addon '" + addon.getAddonName()
+							+ "' tried to register duplicate command '" + name
+							+ "'. To replace an existing command, add its"
+							+ " name to getOverriddenCommandNames().");
+				
+				System.out.println("[Wurst] Addon '" + addon.getAddonName()
+					+ "' overrode command '" + name
+					+ "' (previously provided by "
+					+ existing.getClass().getName() + ").");
+			}
+			
+			cmds.put(name, cmd);
+		}
+	}
+	
+	/**
+	 * Gets all registered command addons.
+	 */
+	public List<CommandAddon> getCommandAddons()
+	{
+		return new ArrayList<>(commandAddons);
 	}
 }
