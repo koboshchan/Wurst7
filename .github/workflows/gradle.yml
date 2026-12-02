@@ -72,6 +72,18 @@ jobs:
     - name: Build
       run: ./gradlew build --stacktrace --warning-mode=fail
 
+    - name: Verify addon API archive
+      run: python3 scripts/verify_addon_archive.py
+
+    - name: Upload Minecraft 26.2 jars
+      uses: actions/upload-artifact@v4
+      with:
+        name: Wurst7-MC26.2
+        path: |
+          build/libs/*.jar
+          build/libs/SHA256SUMS
+        if-no-files-found: error
+
     - name: Upload to VirusTotal for analysis
       id: virustotal
       env:
